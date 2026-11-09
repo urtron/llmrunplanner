@@ -4,7 +4,7 @@ from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from .enums import ActivitySource, GarminMetricKind, Sex, SubSport, Zone
+from .enums import ActivitySource, GarminMetricKind, HrSensor, Sex, SubSport, Zone
 
 _Date = date  # pole "date" przesłania typ w ciele klasy
 _SHA256_RE = re.compile(r"[0-9a-f]{64}")
@@ -64,6 +64,10 @@ class Activity(BaseModel):
     sub_sport: SubSport = Field(description="Rodzaj biegu.")
     has_hr: bool = Field(description="Czy Aktywność ma pomiar tętna.")
     has_gps: bool = Field(description="Czy Aktywność ma dane GPS.")
+    hr_sensor: HrSensor | None = Field(
+        default=None,
+        description="Rodzaj czujnika tętna; brak, gdy Aktywność nie ma tętna albo rodzaju nie da się ustalić.",
+    )
     garmin_activity_id: str | None = Field(
         default=None, description="Identyfikator Aktywności w Garmin Connect."
     )

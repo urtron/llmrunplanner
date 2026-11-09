@@ -1,7 +1,7 @@
 from datetime import UTC, date, datetime, time
 
 from llmrunplanner.domain.activity import Activity, Athlete, Samples
-from llmrunplanner.domain.enums import ActivitySource, Sex, SubSport
+from llmrunplanner.domain.enums import ActivitySource, HrSensor, Sex, SubSport
 
 Piece = tuple[int, float, int | None]
 
@@ -17,6 +17,7 @@ def make_activity(
     sub_sport: SubSport = SubSport.STREET,
     has_hr: bool = True,
     has_gps: bool = True,
+    hr_sensor: HrSensor | None = None,
 ) -> Activity:
     return Activity(
         id=id if id is not None else f"act-{day.isoformat()}-{start_hour}",
@@ -29,6 +30,7 @@ def make_activity(
         sub_sport=sub_sport,
         has_hr=has_hr,
         has_gps=has_gps,
+        hr_sensor=hr_sensor,
     )
 
 

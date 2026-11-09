@@ -12,6 +12,7 @@ from ..domain import (
     CallRecord,
     GarminMetric,
     GarminMetricKind,
+    HrSensor,
     PlanRecord,
     Samples,
     Sex,
@@ -42,7 +43,8 @@ CREATE TABLE IF NOT EXISTS activity (
     has_hr INTEGER NOT NULL,
     has_gps INTEGER NOT NULL,
     garmin_activity_id TEXT,
-    file_hash TEXT
+    file_hash TEXT,
+    hr_sensor TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_activity_start ON activity(athlete_id, start_time);
 CREATE INDEX IF NOT EXISTS idx_activity_local_date ON activity(athlete_id, local_date);
@@ -125,7 +127,7 @@ CREATE INDEX IF NOT EXISTS idx_llm_call_run ON llm_call(run_id, created_at);
 
 _ACTIVITY_COLUMNS = (
     "id, athlete_id, source, start_time, utc_offset_s, duration_s, distance_m, sub_sport, "
-    "has_hr, has_gps, garmin_activity_id, file_hash"
+    "has_hr, has_gps, garmin_activity_id, file_hash, hr_sensor"
 )
 
 
@@ -138,6 +140,9 @@ def connect(db_path: Path) -> sqlite3.Connection:
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
     conn.executescript(_SCHEMA)
+    if "hr_sensor" not in {r[1] for r in conn.execute("PRAGMA table_info(activity)")}:
+        with conn:
+            conn.execute("ALTER TABLE activity ADD COLUMN hr_sensor TEXT")
     return conn
 
 
@@ -199,7 +204,7 @@ def save_activity(conn: sqlite3.Connection, activity: Activity, samples: Samples
     with conn:
         conn.execute(
             f"INSERT INTO activity ({_ACTIVITY_COLUMNS}, local_date) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 activity.id,
                 activity.athlete_id,
@@ -213,6 +218,7 @@ def save_activity(conn: sqlite3.Connection, activity: Activity, samples: Samples
                 int(activity.has_gps),
                 activity.garmin_activity_id,
                 activity.file_hash,
+                activity.hr_sensor.value if activity.hr_sensor else None,
                 activity.local_date.isoformat(),
             ),
         )
@@ -232,6 +238,16 @@ def save_activity(conn: sqlite3.Connection, activity: Activity, samples: Samples
                     )
                 )
             ),
+        )
+
+
+def set_activity_hr_sensor(
+    conn: sqlite3.Connection, activity_id: str, hr_sensor: HrSensor | None
+) -> None:
+    with conn:
+        conn.execute(
+            "UPDATE activity SET hr_sensor = ? WHERE id = ?",
+            (hr_sensor.value if hr_sensor else None, activity_id),
         )
 
 
@@ -258,6 +274,7 @@ def _activity_from_row(row: tuple) -> Activity:
         has_gps=bool(row[9]),
         garmin_activity_id=row[10],
         file_hash=row[11],
+        hr_sensor=HrSensor(row[12]) if row[12] else None,
     )
 
 

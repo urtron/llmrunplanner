@@ -12,6 +12,11 @@ class ActivitySource(StrEnum):
     PUBLIC = "public"
 
 
+class HrSensor(StrEnum):
+    CHEST_STRAP = "chest_strap"
+    OPTICAL = "optical"
+
+
 class SubSport(StrEnum):
     STREET = "street"  # bieg na zewnątrz po drogach, także FIT sub_sport=generic
     TREADMILL = "treadmill"

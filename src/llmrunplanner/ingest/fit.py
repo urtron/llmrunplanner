@@ -8,7 +8,7 @@ from garmin_fit_sdk import Decoder, Stream
 from pydantic import ValidationError
 
 from ..domain.activity import Activity, Samples
-from ..domain.enums import ActivitySource, SubSport
+from ..domain.enums import ActivitySource, HrSensor, SubSport
 
 # SDK zwraca local_timestamp jako liczbę sekund od epoki FIT, a timestamp jako datetime
 _FIT_EPOCH = datetime(1989, 12, 31, tzinfo=UTC)
@@ -49,6 +49,19 @@ def _utc_offset_s(activity_mesgs: list[dict], start_time: datetime) -> int:
     offset = ZoneInfo("Europe/Warsaw").utcoffset(start_time)
     assert offset is not None
     return int(offset.total_seconds())
+
+
+_STRAP_KEYS = ("antplus_device_type", "ble_device_type", "device_type")
+
+
+def hr_sensor_from_messages(messages: dict, has_hr: bool) -> HrSensor | None:
+    """Pas piersiowy, gdy device_info zawiera urządzenie typu heart_rate; w pozostałych przypadkach z tętnem czujnik optyczny."""
+    if not has_hr:
+        return None
+    for device in messages.get("device_info_mesgs", []):
+        if any(device.get(key) == "heart_rate" for key in _STRAP_KEYS):
+            return HrSensor.CHEST_STRAP
+    return HrSensor.OPTICAL
 
 
 def parse_fit(
@@ -101,6 +114,7 @@ def parse_fit(
     if sub_sport is None:
         sub_sport = SubSport.STREET if has_gps else SubSport.TREADMILL
 
+    has_hr = any(h is not None for h in hr)
     try:
         activity = Activity(
             id=activity_id,
@@ -111,7 +125,8 @@ def parse_fit(
             duration_s=max(1, round(session.get("total_timer_time") or 0)),
             distance_m=session.get("total_distance") or 0,
             sub_sport=sub_sport,
-            has_hr=any(h is not None for h in hr),
+            has_hr=has_hr,
+            hr_sensor=hr_sensor_from_messages(messages, has_hr),
             has_gps=has_gps,
             garmin_activity_id=garmin_activity_id,
             file_hash=hashlib.sha256(data).hexdigest(),
