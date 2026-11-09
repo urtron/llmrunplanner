@@ -14,6 +14,7 @@ from .params import (
     CADENCE_LOCK_MIN_DIFFS,
     CADENCE_LOCK_MIN_S,
     CADENCE_LOCK_TOLERANCE_BPM,
+    HR_MAX_PEAK_RANK,
     HR_MAX_SMOOTH_WINDOW,
     HR_REST_DEFAULT,
     HR_REST_WINDOW_DAYS,
@@ -82,7 +83,7 @@ def valid_hr_mask(samples: Samples) -> np.ndarray:
 
 
 def hr_max_from_data(series: Iterable[tuple[Samples, np.ndarray]]) -> int | None:
-    best: float | None = None
+    peaks: list[float] = []
     for samples, mask in series:
         hr = np.where(mask, floats(samples.hr), np.nan)
         if not mask.any():
@@ -90,10 +91,11 @@ def hr_max_from_data(series: Iterable[tuple[Samples, np.ndarray]]) -> int | None
         smooth = pd.Series(hr).rolling(HR_MAX_SMOOTH_WINDOW, center=True, min_periods=HR_MAX_SMOOTH_WINDOW).median().to_numpy()
         if np.isnan(smooth).all():
             continue
-        peak = float(np.nanmax(smooth))
-        if best is None or peak > best:
-            best = peak
-    return None if best is None else int(round(best))
+        peaks.append(float(np.nanmax(smooth)))
+    if not peaks:
+        return None
+    peaks.sort(reverse=True)
+    return int(round(peaks[min(HR_MAX_PEAK_RANK, len(peaks)) - 1]))
 
 
 def heart_rate_profile(
