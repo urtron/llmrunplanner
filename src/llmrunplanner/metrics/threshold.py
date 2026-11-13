@@ -19,6 +19,7 @@ from .params import (
     THRESHOLD_FALLBACK_WINDOW_DAYS,
     THRESHOLD_HR_MAX_FRACTION,
     THRESHOLD_HR_MIN_FRACTION,
+    THRESHOLD_HR_RANK,
     THRESHOLD_HR_MIN_VALID_SHARE,
     THRESHOLD_HR_WINDOW_S,
     THRESHOLD_WINDOW_DAYS,
@@ -126,15 +127,19 @@ def _best_window_hr(samples: Samples, mask: np.ndarray) -> float | None:
 def threshold_hr(
     series: Iterable[tuple[Activity, Samples, np.ndarray]], hr_max: int
 ) -> tuple[int | None, list[str]]:
-    best: float | None = None
+    means: list[float] = []
     for activity, samples, mask in series:
         if not activity.has_hr:
             continue
         m = _best_window_hr(samples, mask)
-        if m is not None and (best is None or m > best):
-            best = m
-    if best is None:
-        return None, [f"Brak ciągłego wysiłku trwającego {THRESHOLD_HR_WINDOW_S // 60} min z poprawnym tętnem."]
+        if m is not None:
+            means.append(m)
+    if len(means) < THRESHOLD_HR_RANK:
+        return None, [
+            f"Za mało Aktywności z ciągłym {THRESHOLD_HR_WINDOW_S // 60}-minutowym pomiarem tętna: "
+            f"{len(means)}, wymagane co najmniej {THRESHOLD_HR_RANK}."
+        ]
+    best = sorted(means, reverse=True)[THRESHOLD_HR_RANK - 1]
     value = int(round(best))
     issues: list[str] = []
     lo, hi = THRESHOLD_HR_MIN_FRACTION * hr_max, THRESHOLD_HR_MAX_FRACTION * hr_max
@@ -143,6 +148,7 @@ def threshold_hr(
             f"Tętno progowe {value} uderzeń/min poza oczekiwanym zakresem "
             f"{lo:.0f}–{hi:.0f} ({THRESHOLD_HR_MIN_FRACTION:.0%}–{THRESHOLD_HR_MAX_FRACTION:.0%} tętna maksymalnego)."
         )
+        return None, issues
     return value, issues
 
 
@@ -170,7 +176,8 @@ def estimate_threshold(
             f"D′ poniżej {D_PRIME_SUBMAXIMAL_M} m: najlepsze odcinki były prawdopodobnie niemaksymalne, Próg może być zaniżony"
         )
     pace = 1000.0 / cs.cv_mps if cs.valid and cs.cv_mps else None
-    hr, hr_issues = threshold_hr(window, hr_max)
+    hr_window = [it for it in items if it[0].local_date >= data_cutoff - timedelta(days=THRESHOLD_FALLBACK_WINDOW_DAYS)]
+    hr, hr_issues = threshold_hr(hr_window, hr_max)
     if hr is not None and hr <= hr_rest:
         hr_issues = [*hr_issues, f"Tętno progowe {hr} uderzeń/min nie przekracza tętna spoczynkowego {hr_rest}."]
         hr = None

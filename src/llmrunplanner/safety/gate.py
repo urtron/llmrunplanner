@@ -163,7 +163,14 @@ def run_gate(
     if history_reason:
         reasons.append(history_reason)
     if metrics.zones is None:
-        reasons.append("Brak wiarygodnego Progu: Stref nie da się przeliczyć na tempa, więc Plan nie powstaje.")
+        th = metrics.threshold
+        if th.pace_s_per_km is None:
+            reasons.append("Brak wiarygodnego Progu: Stref nie da się przeliczyć na tempa, więc Plan nie powstaje.")
+        if th.hr_bpm is None:
+            cause = f" {th.hr_issues[0]}" if th.hr_issues else ""
+            reasons.append(
+                f"Brak wiarygodnego tętna progowego:{cause} Stref tętna nie da się wyznaczyć, więc Plan nie powstaje."
+            )
 
     race_weeks = weeks_eff if weeks_eff > weeks else None  # liczba Tygodni z propozycji nowej daty startu
     race_text: str | None = None

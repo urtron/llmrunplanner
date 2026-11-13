@@ -45,8 +45,9 @@ CV_MIN_MPS = 2.0
 CV_MAX_MPS = 6.5
 THRESHOLD_HR_WINDOW_S = 1200
 THRESHOLD_HR_MIN_VALID_SHARE = 0.9
-THRESHOLD_HR_MIN_FRACTION = 0.75
-THRESHOLD_HR_MAX_FRACTION = 0.97
+THRESHOLD_HR_RANK = 3
+THRESHOLD_HR_MIN_FRACTION = 0.80
+THRESHOLD_HR_MAX_FRACTION = 0.95
 
 # granice Stref jako ułamek progu; tempo: iloraz tempa i tempa progowego (wolniej = więcej),
 # środki między całkowitymi przedziałami Friela (114–129, 106–113, 101–105, ≤100)
