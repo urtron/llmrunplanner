@@ -12,7 +12,7 @@ from ..factories import make_activity, make_samples
 
 def _threshold(pace=300.0, hr=180):
     cs = CriticalSpeed(cv_mps=1000 / pace, d_prime_m=200, r2=1.0, efforts=[], valid=True, issues=[])
-    return Threshold(critical_speed=cs, pace_s_per_km=pace, hr_bpm=hr, hr_issues=[], window_days=84, warnings=[])
+    return Threshold(critical_speed=cs, pace_s_per_km=pace, hr_bpm=hr, hr_issues=[], window_days=182, uncertain=False, warnings=[])
 
 
 ZONES = zone_bounds(_threshold())

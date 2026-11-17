@@ -56,7 +56,8 @@ class Threshold(BaseModel):
     hr_bpm: int | None = Field(description="Tętno progowe [uderzenia/min].")
     hr_issues: list[str] = Field(description="Zastrzeżenia do tętna progowego.")
     window_days: int = Field(description="Długość okna [dni], z którego wyznaczono Próg.")
-    warnings: list[str] = Field(description="Ostrzeżenia dotyczące wiarygodności Progu.")
+    uncertain: bool = Field(description="Próg niepewny: Próg tempa wyznaczony, ale słabo podparty danymi.")
+    warnings: list[str] = Field(description="Powody, dla których Próg jest niepewny.")
 
 
 class ZoneBounds(BaseModel):

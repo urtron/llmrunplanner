@@ -13,7 +13,7 @@ DAY = date(2024, 6, 1)
 # Z1 poniżej 153 bpm, Z2 153-162
 _cs = CriticalSpeed(cv_mps=1000 / 300, d_prime_m=200, r2=1.0, efforts=[], valid=True, issues=[])
 ZONES = zone_bounds(
-    Threshold(critical_speed=_cs, pace_s_per_km=300.0, hr_bpm=180, hr_issues=[], window_days=84, warnings=[])
+    Threshold(critical_speed=_cs, pace_s_per_km=300.0, hr_bpm=180, hr_issues=[], window_days=182, uncertain=False, warnings=[])
 )
 
 

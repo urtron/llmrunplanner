@@ -24,7 +24,7 @@ _RUNS_PER_WEEK = 3
 def default_threshold() -> Threshold:
     cs = CriticalSpeed(cv_mps=1000 / 300, d_prime_m=200, r2=1.0, efforts=[], valid=True, issues=[])
     return Threshold(
-        critical_speed=cs, pace_s_per_km=300.0, hr_bpm=170, hr_issues=[], window_days=182, warnings=[]
+        critical_speed=cs, pace_s_per_km=300.0, hr_bpm=170, hr_issues=[], window_days=182, uncertain=False, warnings=[]
     )
 
 

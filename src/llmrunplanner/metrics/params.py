@@ -29,14 +29,12 @@ CTL_DAYS = 42
 ATL_DAYS = 7
 LOAD_INIT_DAYS = 28
 
-THRESHOLD_WINDOW_DAYS = 84
-THRESHOLD_FALLBACK_WINDOW_DAYS = 182
+THRESHOLD_WINDOW_DAYS = 182
 EFFORT_DURATIONS_S = (180, 240, 300, 420, 600, 720, 900, 1200)
 EFFORT_MAX_SPEED_MPS = 7.0
 # szybciej niż jakikolwiek biegacz: większy skok dystansu między próbkami to błąd GPS
 EFFORT_MAX_STEP_SPEED_MPS = 10.0
 CV_MIN_EFFORTS = 3
-CV_MIN_R2 = 0.95
 D_PRIME_MIN_M = 30
 D_PRIME_MAX_M = 500
 # poniżej tej wartości odcinki były prawdopodobnie niemaksymalne

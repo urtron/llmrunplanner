@@ -8,7 +8,6 @@ from .params import (
     CV_MAX_MPS,
     CV_MIN_EFFORTS,
     CV_MIN_MPS,
-    CV_MIN_R2,
     D_PRIME_MAX_M,
     D_PRIME_MIN_M,
     D_PRIME_SUBMAXIMAL_M,
@@ -16,7 +15,6 @@ from .params import (
     EFFORT_MAX_SPEED_MPS,
     EFFORT_MAX_STEP_SPEED_MPS,
     MAX_SAMPLE_GAP_S,
-    THRESHOLD_FALLBACK_WINDOW_DAYS,
     THRESHOLD_HR_MAX_FRACTION,
     THRESHOLD_HR_MIN_FRACTION,
     THRESHOLD_HR_RANK,
@@ -89,8 +87,6 @@ def critical_speed(efforts: list[BestEffort]) -> CriticalSpeed:
     r2 = 1.0 - ss_res / ss_tot if ss_tot > 0 else 0.0
     cv, d_prime = float(cv), float(d_prime)
 
-    if r2 < CV_MIN_R2:
-        issues.append(f"Słabe dopasowanie modelu: R² = {r2:.3f}, wymagane co najmniej {CV_MIN_R2}.")
     if not D_PRIME_MIN_M <= d_prime <= D_PRIME_MAX_M:
         issues.append(f"D′ = {d_prime:.0f} m poza zakresem {D_PRIME_MIN_M}–{D_PRIME_MAX_M} m.")
     if not CV_MIN_MPS <= cv <= CV_MAX_MPS:
@@ -152,35 +148,39 @@ def threshold_hr(
     return value, issues
 
 
-def _fit_window(
-    items: list[tuple[Activity, Samples, np.ndarray]], data_cutoff: date, days: int
-) -> tuple[CriticalSpeed, list[tuple[Activity, Samples, np.ndarray]]]:
-    start = data_cutoff - timedelta(days=days)
-    window = [it for it in items if it[0].local_date >= start]
-    return critical_speed([e for a, s, _ in window for e in best_efforts(a, s)]), window
+def threshold_warnings(cs: CriticalSpeed) -> list[str]:
+    """Powody stanu „Próg niepewny”; pusta lista dla niewiarygodnego dopasowania."""
+    if not cs.valid or cs.d_prime_m is None:
+        return []
+    reasons: list[str] = []
+    if cs.d_prime_m < D_PRIME_SUBMAXIMAL_M:
+        reasons.append(
+            f"D′ poniżej {D_PRIME_SUBMAXIMAL_M} m: najlepsze odcinki były prawdopodobnie niemaksymalne, "
+            "Próg tempa może być zaniżony."
+        )
+    if len({e.activity_id for e in cs.efforts}) == 1:
+        reasons.append("Wszystkie odcinki pochodzą z jednej Aktywności: Próg tempa opiera się na jednym biegu.")
+    return reasons
 
 
 def estimate_threshold(
     items: list[tuple[Activity, Samples, np.ndarray]], hr_max: int, hr_rest: int, data_cutoff: date
 ) -> Threshold:
-    days = THRESHOLD_WINDOW_DAYS
-    cs, window = _fit_window(items, data_cutoff, days)
-    warnings: list[str] = []
-    if not cs.valid or (cs.d_prime_m or 0) < D_PRIME_SUBMAXIMAL_M:
-        cs_wide, window_wide = _fit_window(items, data_cutoff, THRESHOLD_FALLBACK_WINDOW_DAYS)
-        if cs_wide.valid:
-            cs, window, days = cs_wide, window_wide, THRESHOLD_FALLBACK_WINDOW_DAYS
-            warnings.append(f"Próg wyznaczony z {days // 7} tygodni, może być nieaktualny")
-    if cs.valid and cs.d_prime_m is not None and cs.d_prime_m < D_PRIME_SUBMAXIMAL_M:
-        warnings.append(
-            f"D′ poniżej {D_PRIME_SUBMAXIMAL_M} m: najlepsze odcinki były prawdopodobnie niemaksymalne, Próg może być zaniżony"
-        )
+    start = data_cutoff - timedelta(days=THRESHOLD_WINDOW_DAYS)
+    window = [it for it in items if it[0].local_date >= start]
+    cs = critical_speed([e for a, s, _ in window for e in best_efforts(a, s)])
+    warnings = threshold_warnings(cs)
     pace = 1000.0 / cs.cv_mps if cs.valid and cs.cv_mps else None
-    hr_window = [it for it in items if it[0].local_date >= data_cutoff - timedelta(days=THRESHOLD_FALLBACK_WINDOW_DAYS)]
-    hr, hr_issues = threshold_hr(hr_window, hr_max)
+    hr, hr_issues = threshold_hr(window, hr_max)
     if hr is not None and hr <= hr_rest:
         hr_issues = [*hr_issues, f"Tętno progowe {hr} uderzeń/min nie przekracza tętna spoczynkowego {hr_rest}."]
         hr = None
     return Threshold(
-        critical_speed=cs, pace_s_per_km=pace, hr_bpm=hr, hr_issues=hr_issues, window_days=days, warnings=warnings
+        critical_speed=cs,
+        pace_s_per_km=pace,
+        hr_bpm=hr,
+        hr_issues=hr_issues,
+        window_days=THRESHOLD_WINDOW_DAYS,
+        uncertain=bool(warnings),
+        warnings=warnings,
     )
