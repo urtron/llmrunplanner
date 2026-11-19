@@ -144,6 +144,7 @@ def run_gate(
     warnings: list[str] = []
     proposals: list[GateProposal] = []
     name = distance.label
+    uncertain = metrics.threshold.uncertain
 
     too_long = weeks > PLAN_MAX_WEEKS
     weeks_eff = weeks
@@ -193,7 +194,12 @@ def run_gate(
                     f"a wymagana poprawa to {_num(r * 100)}% w {_in_weeks(weeks_eff)}."
                 )
 
-            if r > IMPROVEMENT_WARN_PER_WEEK * weeks_eff:
+            if r > IMPROVEMENT_WARN_PER_WEEK * weeks_eff and uncertain:
+                warnings.append(
+                    verdict("może być nierealny")
+                    + " Prognoza pochodzi z Progu niepewnego, więc nie jest podstawą do odrzucenia Celu."
+                )
+            elif r > IMPROVEMENT_WARN_PER_WEEK * weeks_eff:
                 reasons.append(verdict("jest nierealny"))
                 realistic = math.ceil(pred * (1 - ok_limit) / TIME_ROUND_S) * TIME_ROUND_S
                 target_date = None if race_weeks is None else _race_date_for(as_of, race_weeks)
@@ -218,6 +224,11 @@ def run_gate(
             elif r > ok_limit:
                 warnings.append(verdict("jest ambitny"))
 
+    if uncertain:
+        warnings.append(
+            f"Próg niepewny: {' '.join(metrics.threshold.warnings)} "
+            "Tempa Stref i Prognoza czasu mogą być zaniżone."
+        )
     if target_proposal is not None:
         proposals.append(target_proposal)
     if race_weeks is not None:

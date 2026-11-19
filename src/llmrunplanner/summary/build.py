@@ -150,6 +150,7 @@ def build_history_summary(
         strain_last_7d=None if strain is None else round(strain),
         threshold_pace_s_per_km=None if th.pace_s_per_km is None else round(th.pace_s_per_km),
         threshold_hr_bpm=th.hr_bpm,
+        threshold_uncertain=th.uncertain,
         threshold_window_days=th.window_days,
         threshold_warnings=list(th.warnings),
         hr_max_bpm=metrics.hr_profile.hr_max,

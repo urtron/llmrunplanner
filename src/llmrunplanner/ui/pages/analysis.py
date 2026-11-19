@@ -77,6 +77,10 @@ def _threshold(metrics: AthleteMetrics) -> None:
     )
     th = metrics.threshold
     cs = th.critical_speed
+    if th.uncertain:
+        st.caption(
+            f"⚠️ Próg niepewny: {' '.join(th.warnings)} Tempa Stref i Prognoza czasu mogą być zaniżone."
+        )
     if th.pace_s_per_km is None:
         st.warning("Nie udało się wyznaczyć Progu tempa z dostępnych Aktywności.")
     cols = st.columns(6)
