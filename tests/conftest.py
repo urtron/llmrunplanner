@@ -26,8 +26,11 @@ def real_db(tmp_path_factory):
         if part.exists():
             shutil.copy2(part, dst_dir / (src.name + suffix))
     c = connect(dst)
-    yield c
-    c.close()
+    try:
+        yield c
+    finally:
+        c.close()
+        shutil.rmtree(dst_dir, ignore_errors=True)
 
 
 @pytest.fixture(scope="session")

@@ -1,5 +1,6 @@
 from datetime import UTC, date, datetime, time
 
+from llmrunplanner.domain import CriticalSpeed, Threshold
 from llmrunplanner.domain.activity import Activity, Athlete, Samples
 from llmrunplanner.domain.enums import ActivitySource, HrSensor, Sex, SubSport
 
@@ -79,4 +80,31 @@ def make_athlete(
         birth_year=birth_year,
         hr_max_override=hr_max_override,
         hr_rest_override=hr_rest_override,
+    )
+
+
+def make_threshold(
+    *,
+    hr_bpm: int | None = 180,
+    pace_s_per_km: float | None = 300.0,
+    uncertain: bool = False,
+    warnings: list[str] | None = None,
+    hr_issues: list[str] | None = None,
+) -> Threshold:
+    cs = CriticalSpeed(
+        cv_mps=None if pace_s_per_km is None else 1000 / pace_s_per_km,
+        d_prime_m=200,
+        r2=1.0,
+        efforts=[],
+        valid=pace_s_per_km is not None,
+        issues=[],
+    )
+    return Threshold(
+        critical_speed=cs,
+        pace_s_per_km=pace_s_per_km,
+        hr_bpm=hr_bpm,
+        hr_issues=hr_issues or [],
+        window_days=182,
+        uncertain=uncertain,
+        warnings=warnings or [],
     )

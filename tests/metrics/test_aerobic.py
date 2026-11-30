@@ -2,19 +2,16 @@ from datetime import date
 
 import pytest
 
-from llmrunplanner.domain import CriticalSpeed, SubSport, Threshold
+from llmrunplanner.domain import SubSport
 from llmrunplanner.metrics.aerobic import decoupling, efficiency_factor, is_steady
 from llmrunplanner.metrics.hr_quality import valid_hr_mask
 from llmrunplanner.metrics.zones import zone_bounds
 
-from ..factories import run
+from ..factories import make_threshold, run
 
 DAY = date(2024, 6, 1)
 # Z1 poniżej 153 bpm, Z2 153-162
-_cs = CriticalSpeed(cv_mps=1000 / 300, d_prime_m=200, r2=1.0, efforts=[], valid=True, issues=[])
-ZONES = zone_bounds(
-    Threshold(critical_speed=_cs, pace_s_per_km=300.0, hr_bpm=180, hr_issues=[], window_days=182, uncertain=False, warnings=[])
-)
+ZONES = zone_bounds(make_threshold())
 
 
 def _check(pieces, **kw):

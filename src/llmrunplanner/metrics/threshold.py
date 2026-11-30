@@ -156,7 +156,7 @@ def threshold_warnings(cs: CriticalSpeed) -> list[str]:
     if cs.d_prime_m < D_PRIME_SUBMAXIMAL_M:
         reasons.append(
             f"D′ poniżej {D_PRIME_SUBMAXIMAL_M} m: najlepsze odcinki były prawdopodobnie niemaksymalne, "
-            "Próg tempa może być zaniżony."
+            "tempo progowe może być zbyt wolne."
         )
     if len({e.activity_id for e in cs.efforts}) == 1:
         reasons.append("Wszystkie odcinki pochodzą z jednej Aktywności: Próg tempa opiera się na jednym biegu.")

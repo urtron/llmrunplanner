@@ -4,7 +4,6 @@ from functools import cache
 from llmrunplanner.domain import (
     Block,
     CalendarWeek,
-    CriticalSpeed,
     Distance,
     Goal,
     HistorySummary,
@@ -12,7 +11,6 @@ from llmrunplanner.domain import (
     Segment,
     Skeleton,
     SkeletonWeek,
-    Threshold,
     WeekDraft,
     Workout,
     WorkoutType,
@@ -22,6 +20,7 @@ from llmrunplanner.domain import (
 from llmrunplanner.metrics.zones import zone_bounds
 from llmrunplanner.validator import SkeletonContext, WeekContext
 
+from ..factories import make_threshold
 from ..safety.builders import gate_inputs
 
 RACE_DATE = date(2025, 3, 2)
@@ -36,11 +35,7 @@ def _base_summary() -> HistorySummary:
 def zones() -> list[ZoneBounds]:
     """Strefy z Progu: tętno progowe 180, tempo progowe 300 s/km; tempa reprezentatywne Z1–Z5 to
     405; 364,5; 328,5; 309; 291 s/km."""
-    cs = CriticalSpeed(cv_mps=1000 / 300, d_prime_m=200, r2=1.0, efforts=[], valid=True, issues=[])
-    thr = Threshold(
-        critical_speed=cs, pace_s_per_km=300.0, hr_bpm=180, hr_issues=[], window_days=182, uncertain=False, warnings=[]
-    )
-    return zone_bounds(thr)
+    return zone_bounds(make_threshold(hr_bpm=180, pace_s_per_km=300.0))
 
 
 def skeleton_ctx(

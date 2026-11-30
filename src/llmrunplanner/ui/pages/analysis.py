@@ -73,13 +73,13 @@ def _threshold(metrics: AthleteMetrics) -> None:
     st.subheader("Próg")
     st.caption(
         "Próg to tempo i tętno możliwe do utrzymania przez ok. godzinę; tempo wynika z modelu prędkości krytycznej "
-        "dopasowanego do najlepszych odcinków 3–20 min. Odcinki treningowe nie są maksymalne, więc to estymacja zaniżona."
+        "dopasowanego do najlepszych odcinków 3–20 min. Odcinki treningowe nie są maksymalne, więc to dolne oszacowanie możliwości."
     )
     th = metrics.threshold
     cs = th.critical_speed
     if th.uncertain:
         st.caption(
-            f"⚠️ Próg niepewny: {' '.join(th.warnings)} Tempa Stref i Prognoza czasu mogą być zaniżone."
+            f"⚠️ Próg niepewny: {' '.join(th.warnings)} Tempa Stref mogą być zbyt wolne, a Prognoza czasu zbyt pesymistyczna."
         )
     if th.pace_s_per_km is None:
         st.warning("Nie udało się wyznaczyć Progu tempa z dostępnych Aktywności.")
@@ -90,9 +90,11 @@ def _threshold(metrics: AthleteMetrics) -> None:
     cols[3].metric("CV [m/s]", f.num(cs.cv_mps, 2))
     cols[4].metric("D′ [m]", f.num(cs.d_prime_m, 0))
     cols[5].metric("R²", f.num(cs.r2, 3))
-    s = STATUS["ok" if cs.valid else "error"]
-    st.write(f"{s['icon']} **{'Dopasowanie wiarygodne' if cs.valid else 'Dopasowanie niewiarygodne'}**")
-    for text in [*cs.issues, *th.hr_issues, *th.warnings]:
+    if not cs.valid or not th.uncertain:
+        s = STATUS["ok" if cs.valid else "error"]
+        st.write(f"{s['icon']} **{'Dopasowanie wiarygodne' if cs.valid else 'Dopasowanie niewiarygodne'}**")
+    shown = [*cs.issues, *th.hr_issues] if th.uncertain else [*cs.issues, *th.hr_issues, *th.warnings]
+    for text in shown:
         st.write(f"{STATUS['warning']['icon']} {text}")
     if cs.cv_mps is not None and cs.d_prime_m is not None and cs.efforts:
         fig, df = charts.efforts_chart(cs.efforts, cs.cv_mps, cs.d_prime_m)

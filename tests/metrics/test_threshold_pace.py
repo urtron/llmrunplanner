@@ -10,7 +10,7 @@ from ..factories import run
 
 CUTOFF = date(2024, 9, 1)
 D_PRIME_REASON = (
-    "D′ poniżej 100 m: najlepsze odcinki były prawdopodobnie niemaksymalne, Próg tempa może być zaniżony."
+    "D′ poniżej 100 m: najlepsze odcinki były prawdopodobnie niemaksymalne, tempo progowe może być zbyt wolne."
 )
 ONE_ACTIVITY_REASON = "Wszystkie odcinki pochodzą z jednej Aktywności: Próg tempa opiera się na jednym biegu."
 
@@ -117,3 +117,32 @@ def test_threshold_hr_uses_the_same_182_day_window():
     )
     th = estimate_threshold(items, 190, 50, CUTOFF)
     assert th.hr_bpm == 170
+
+
+def test_estimate_valid_fit_from_two_activities_is_not_uncertain():
+    # A (1000 s): 180 s szybciej, potem 820 s ze stałą prędkością 4,0 -> odcinki t <= 1000 leżą na prostej 4,0·t + 150;
+    # B (1800 s): ta sama konstrukcja, ale tylko B ma odcinek 1200 s. Przy remisie wygrywa pierwsza Aktywność (A).
+    # D′ = 150 m >= 100, odcinki z dwóch Aktywności -> brak powodów niepewności.
+    a = run(CUTOFF - timedelta(days=5), [(180, 4.0 + 150 / 180, 150), (820, 4.0, 150)], id="A")
+    b = _maximal_run(CUTOFF - timedelta(days=9), cv=4.0, d_prime_m=150.0, activity_id="B")
+    th = estimate_threshold(_items(a, b), 190, 50, CUTOFF)
+    cs = th.critical_speed
+    assert cs.valid
+    assert len({e.activity_id for e in cs.efforts}) >= 2
+    assert cs.d_prime_m == pytest.approx(150.0, abs=1e-6)
+    assert th.pace_s_per_km == pytest.approx(250.0, abs=1e-6)
+    assert th.uncertain is False
+    assert th.warnings == []
+
+
+def test_threshold_hr_ignores_runs_older_than_the_window():
+    # 20-minutowe średnie w oknie: 170, 170, 165, a przed oknem (183 dni) 180; trzecia najwyższa z okna to 165,
+    # ze starym biegiem byłoby 170. 165 / 190 = 86,8% mieści się w 80–95% tętna maksymalnego.
+    items = _items(
+        run(CUTOFF - timedelta(days=10), [(1300, 3.0, 170)]),
+        run(CUTOFF - timedelta(days=20), [(1300, 3.0, 170)]),
+        run(CUTOFF - timedelta(days=30), [(1300, 3.0, 165)]),
+        run(CUTOFF - timedelta(days=183), [(1300, 3.0, 180)]),
+    )
+    th = estimate_threshold(items, 190, 50, CUTOFF)
+    assert th.hr_bpm == 165

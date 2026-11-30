@@ -41,7 +41,7 @@ def test_uncertain_threshold_unrealistic_target_warns_without_proposals():
     assert len(uncertain) == 1
     assert uncertain[0] == (
         "Próg niepewny: Próg z odcinków jednej Aktywności. D′ poniżej 100 m. "
-        "Tempa Stref i Prognoza czasu mogą być zaniżone."
+        "Tempa Stref mogą być zbyt wolne, a Prognoza czasu zbyt pesymistyczna."
     )
 
 

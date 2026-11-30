@@ -197,7 +197,7 @@ def run_gate(
             if r > IMPROVEMENT_WARN_PER_WEEK * weeks_eff and uncertain:
                 warnings.append(
                     verdict("może być nierealny")
-                    + " Prognoza pochodzi z Progu niepewnego, więc nie jest podstawą do odrzucenia Celu."
+                    + " Prognoza pochodzi z Progu niepewnego i jest prawdopodobnie zbyt pesymistyczna, więc nie jest podstawą do odrzucenia Celu."
                 )
             elif r > IMPROVEMENT_WARN_PER_WEEK * weeks_eff:
                 reasons.append(verdict("jest nierealny"))
@@ -227,7 +227,7 @@ def run_gate(
     if uncertain:
         warnings.append(
             f"Próg niepewny: {' '.join(metrics.threshold.warnings)} "
-            "Tempa Stref i Prognoza czasu mogą być zaniżone."
+            "Tempa Stref mogą być zbyt wolne, a Prognoza czasu zbyt pesymistyczna."
         )
     if target_proposal is not None:
         proposals.append(target_proposal)

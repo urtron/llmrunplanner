@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import closing
 from datetime import date, datetime
 
 import pytest
@@ -12,7 +13,7 @@ from llmrunplanner.storage.sqlite import (
     save_athlete,
     set_activity_hr_sensor,
 )
-from tests.factories import make_activity, make_athlete, make_samples
+from ..factories import make_activity, make_athlete, make_samples
 
 _OLD_ACTIVITY_DDL = """
 CREATE TABLE activity (
@@ -65,7 +66,8 @@ def test_migration_of_pre_step_database(tmp_path):
     )
     old.commit()
     old.close()
-    assert "hr_sensor" not in _columns(sqlite3.connect(path))
+    with closing(sqlite3.connect(path)) as raw:
+        assert "hr_sensor" not in _columns(raw)
 
     conn = connect(path)
     try:

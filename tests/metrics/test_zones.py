@@ -3,19 +3,14 @@ from datetime import date
 import numpy as np
 import pytest
 
-from llmrunplanner.domain import CriticalSpeed, Threshold, Zone
+from llmrunplanner.domain import Zone
 from llmrunplanner.metrics.hr_quality import sample_dt, valid_hr_mask
 from llmrunplanner.metrics.zones import SEILER_ZONE, time_in_zones_hr, time_in_zones_pace, zone_bounds, zone_of_hr, zone_of_pace
 
-from ..factories import make_activity, make_samples
+from ..factories import make_activity, make_samples, make_threshold
 
 
-def _threshold(pace=300.0, hr=180):
-    cs = CriticalSpeed(cv_mps=1000 / pace, d_prime_m=200, r2=1.0, efforts=[], valid=True, issues=[])
-    return Threshold(critical_speed=cs, pace_s_per_km=pace, hr_bpm=hr, hr_issues=[], window_days=182, uncertain=False, warnings=[])
-
-
-ZONES = zone_bounds(_threshold())
+ZONES = zone_bounds(make_threshold())
 
 
 def test_hr_bounds():
@@ -74,8 +69,8 @@ def test_zone_of_hr_vectorised():
 
 
 def test_zone_bounds_none_when_threshold_component_missing():
-    assert zone_bounds(_threshold().model_copy(update={"hr_bpm": None})) is None
-    assert zone_bounds(_threshold().model_copy(update={"pace_s_per_km": None})) is None
+    assert zone_bounds(make_threshold().model_copy(update={"hr_bpm": None})) is None
+    assert zone_bounds(make_threshold().model_copy(update={"pace_s_per_km": None})) is None
 
 
 def test_seiler_mapping():

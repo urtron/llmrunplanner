@@ -21,7 +21,8 @@ def gate_inputs_for(real_db):
     @cache
     def build(cutoff: date):
         athletes = storage.list_athletes(real_db)
-        assert len(athletes) == 1
+        n = len(athletes)
+        assert n == 1, "Kopia bazy powinna zawierać dokładnie jednego Biegacza."
         athlete = athletes[0]
         activities = storage.load_activities(real_db, athlete.id, cutoff)
         samples = {a.id: storage.load_samples(real_db, a.id, cutoff) for a in activities}

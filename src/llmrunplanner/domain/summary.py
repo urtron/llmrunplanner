@@ -90,8 +90,8 @@ class HistorySummary(BaseModel):
     threshold_pace_s_per_km: int | None = Field(description="Tempo progowe [s/km].")
     threshold_hr_bpm: int | None = Field(description="Tętno progowe [uderzenia/min].")
     threshold_uncertain: bool = Field(
-        description="Czy Próg jest niepewny (słabo podparty danymi); wtedy tempa Stref i Prognozy czasu są "
-        "prawdopodobnie zaniżone."
+        description="Czy Próg jest niepewny (słabo podparty danymi); wtedy tempa Stref są prawdopodobnie "
+        "zbyt wolne, a Prognozy czasu zbyt pesymistyczne (czasy dłuższe niż realne możliwości)."
     )
     threshold_window_days: int = Field(description="Długość okna, z którego wyznaczono Próg [dni].")
     threshold_warnings: list[str] = Field(description="Ostrzeżenia dotyczące wiarygodności Progu.")
